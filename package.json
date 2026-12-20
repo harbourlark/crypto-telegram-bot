@@ -1,0 +1,76 @@
+{
+  "name": "crypto-telegram-bot",
+  "version": "0.1.0",
+  "description": "TypeScript Telegram bot (grammY) for live Hyperliquid perpetuals, funding, wallet positions, WebSocket price alerts, and 10-exchange market data via Siebly SDKs",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "crypto-telegram-bot": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/cli.js",
+    "smoke": "tsc && node dist/examples/smoke.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harbourlark/crypto-telegram-bot.git"
+  },
+  "homepage": "https://docs.siebly.com/",
+  "bugs": {
+    "url": "https://github.com/harbourlark/crypto-telegram-bot/issues"
+  },
+  "keywords": [
+    "telegram-bot",
+    "grammy",
+    "typescript",
+    "crypto",
+    "hyperliquid",
+    "perpetuals",
+    "funding-rates",
+    "orderbook",
+    "websocket",
+    "binance",
+    "bybit",
+    "okx",
+    "bitget",
+    "kucoin",
+    "gateio",
+    "coinbase",
+    "kraken",
+    "htx",
+    "siebly"
+  ],
+  "dependencies": {
+    "@siebly/htx-api": "^1.1.0",
+    "@siebly/hyperliquid-api": "^1.0.5",
+    "@siebly/kraken-api": "^1.2.0",
+    "binance": "^3.7.0",
+    "bitget-api": "^3.3.0",
+    "bybit-api": "^4.9.0",
+    "coinbase-api": "^1.4.0",
+    "gateio-api": "^1.7.0",
+    "grammy": "^1.35.0",
+    "kucoin-api": "^2.7.0",
+    "okx-api": "^3.2.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}
