@@ -1,28 +1,36 @@
 {
   "name": "crypto-telegram-bot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TypeScript Telegram bot (grammY) for live Hyperliquid perpetuals, funding, wallet positions, WebSocket price alerts, and 10-exchange market data via Siebly SDKs",
   "type": "module",
   "license": "MIT",
+  "author": "harbourlark (https://github.com/harbourlark)",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "bin": {
     "crypto-telegram-bot": "./dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/examples/**",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "start": "node dist/cli.js",
-    "smoke": "tsc && node dist/examples/smoke.js"
+    "smoke": "tsc && node dist/examples/smoke.js",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -37,23 +45,45 @@
   },
   "keywords": [
     "telegram-bot",
+    "telegram",
     "grammy",
+    "grammy-bot",
     "typescript",
+    "javascript",
+    "nodejs",
     "crypto",
+    "crypto-bot",
+    "crypto-exchange-api",
+    "crypto-api",
     "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "hyperliquid-typescript-sdk",
+    "hyperliquid-javascript-sdk",
     "perpetuals",
     "funding-rates",
+    "price-alerts",
     "orderbook",
     "websocket",
     "binance",
+    "binance-api",
+    "binance-typescript-sdk",
     "bybit",
+    "bybit-api",
     "okx",
+    "okx-api",
     "bitget",
+    "bitget-api",
     "kucoin",
+    "kucoin-api",
     "gateio",
+    "gateio-api",
     "coinbase",
+    "coinbase-api",
     "kraken",
+    "kraken-api",
     "htx",
+    "htx-api",
     "siebly"
   ],
   "dependencies": {

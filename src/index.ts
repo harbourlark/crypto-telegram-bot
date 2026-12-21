@@ -15,6 +15,23 @@ export {
   fetchHyperliquidWallet,
   isValidEvmAddress,
 } from './hyperliquid.js';
+export { clearClientCache, getHyperliquidClient, getPublicClient } from './clients.js';
+export type { PublicClientMap } from './clients.js';
+export {
+  MAX_DEPTH,
+  MAX_FUNDING_LIMIT,
+  MAX_TELEGRAM_DEPTH,
+  MIN_DEPTH,
+  ValidationError,
+  dedupeExchanges,
+  parseExchangeId,
+  validateAlertDirection,
+  validateDepth,
+  validateSymbol,
+  validateTargetPrice,
+  validateWalletAddress,
+} from './validation.js';
+export { parseArgs } from './commands.js';
 export type { AlertWatcherOptions } from './hyperliquid.js';
 export {
   formatAlertsHtml,

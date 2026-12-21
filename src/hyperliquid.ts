@@ -1,11 +1,19 @@
 import {
-  RestClient,
   WebsocketClient,
   type AllMidsResponse,
   type PerpPosition,
   type WebsocketMessageEvent,
 } from '@siebly/hyperliquid-api';
-import { normalizeBase } from './exchanges.js';
+import { getHyperliquidClient } from './clients.js';
+import {
+  MAX_FUNDING_LIMIT,
+  isValidEvmAddress,
+  validateAlertDirection,
+  validateDepth,
+  validateSymbol,
+  validateTargetPrice,
+  validateWalletAddress,
+} from './validation.js';
 import type {
   AlertDirection,
   HyperliquidFundingRow,
@@ -27,9 +35,7 @@ function toNullableNum(value: string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function isValidEvmAddress(address: string): boolean {
-  return /^0x[a-fA-F0-9]{40}$/.test(address.trim());
-}
+export { isValidEvmAddress };
 
 /**
  * Fetches live Hyperliquid perpetual funding rates, mark/oracle prices,
@@ -40,10 +46,11 @@ export async function fetchHyperliquidFunding(
   limit = 10,
   testnet = false,
 ): Promise<HyperliquidFundingRow[]> {
-  const client = new RestClient({ testnet });
-  const [meta, contexts] = await client.getPerpAssetContexts();
+  const safeLimit = validateDepth(limit, 1, MAX_FUNDING_LIMIT);
   const wanted =
-    coins && coins.length > 0 ? new Set(coins.map((c) => normalizeBase(c))) : null;
+    coins && coins.length > 0 ? new Set(coins.map((c) => validateSymbol(c))) : null;
+  const client = getHyperliquidClient(testnet);
+  const [meta, contexts] = await client.getPerpAssetContexts();
 
   const rows: HyperliquidFundingRow[] = [];
   for (let i = 0; i < meta.universe.length; i++) {
@@ -66,7 +73,7 @@ export async function fetchHyperliquidFunding(
   }
 
   rows.sort((a, b) => b.dayNotionalVolumeUsd - a.dayNotionalVolumeUsd);
-  return rows.slice(0, limit);
+  return rows.slice(0, safeLimit);
 }
 
 function normalizePosition(pos: PerpPosition, mids: AllMidsResponse): HyperliquidWalletPosition {
@@ -93,12 +100,8 @@ export async function fetchHyperliquidWallet(
   address: string,
   testnet = false,
 ): Promise<HyperliquidWalletOverview> {
-  const user = address.trim();
-  if (!isValidEvmAddress(user)) {
-    throw new Error(`Invalid EVM address: ${address}`);
-  }
-
-  const client = new RestClient({ testnet });
+  const user = validateWalletAddress(address);
+  const client = getHyperliquidClient(testnet);
   const [summary, mids, openOrders] = await Promise.all([
     client.getPerpAccountSummary({ user }),
     client.getAllMids(),
@@ -152,21 +155,29 @@ export class HyperliquidAlertWatcher {
     direction: AlertDirection,
     targetPrice: number,
   ): Promise<PriceAlert> {
-    if (!Number.isFinite(targetPrice) || targetPrice <= 0) {
-      throw new Error('Target price must be a positive number');
+    if (!Number.isSafeInteger(chatId)) {
+      throw new Error('chatId must be an integer');
     }
-    const coin = normalizeBase(rawCoin);
+    const coin = validateSymbol(rawCoin);
+    const dir = validateAlertDirection(direction);
+    const price = validateTargetPrice(targetPrice);
     const id = `A${this.nextId++}`;
     const alert: PriceAlert = {
       id,
       chatId,
       coin,
-      direction,
-      targetPrice,
+      direction: dir,
+      targetPrice: price,
       createdAt: new Date().toISOString(),
     };
     this.alerts.set(id, alert);
-    await this.ensureConnected();
+    try {
+      await this.ensureConnected();
+    } catch (err) {
+      this.alerts.delete(id);
+      if (this.alerts.size === 0) this.close();
+      throw err;
+    }
     return alert;
   }
 
@@ -176,14 +187,37 @@ export class HyperliquidAlertWatcher {
   }
 
   removeAlert(id: string, chatId?: number): boolean {
-    const existing = this.alerts.get(id);
+    const key = typeof id === 'string' ? id.trim().toUpperCase() : '';
+    const existing = this.alerts.get(key);
     if (!existing) return false;
     if (chatId !== undefined && existing.chatId !== chatId) return false;
-    this.alerts.delete(id);
+    this.alerts.delete(key);
     if (this.alerts.size === 0) {
       this.close();
     }
     return true;
+  }
+
+  /** Removes every alert (optionally only for one chat) and closes the socket when none remain. */
+  clearAlerts(chatId?: number): number {
+    let removed = 0;
+    for (const alert of Array.from(this.alerts.values())) {
+      if (chatId === undefined || alert.chatId === chatId) {
+        this.alerts.delete(alert.id);
+        removed++;
+      }
+    }
+    if (this.alerts.size === 0) this.close();
+    return removed;
+  }
+
+  /** True while a Hyperliquid allMids WebSocket client is open or connecting. */
+  get isActive(): boolean {
+    return this.ws !== null;
+  }
+
+  get size(): number {
+    return this.alerts.size;
   }
 
   private async ensureConnected(): Promise<void> {
@@ -192,12 +226,13 @@ export class HyperliquidAlertWatcher {
     this.ws = client;
 
     client.on('message', (event: WebsocketMessageEvent) => {
+      if (this.ws !== client) return;
       if (event.channel !== 'allMids') return;
-      const mids = event.data.mids;
-      this.evaluateMids(mids);
+      this.evaluateMids(event.data.mids);
     });
 
     client.on('exception', (err: unknown) => {
+      if (this.ws !== client) return;
       this.onError?.(err);
     });
 
@@ -223,9 +258,11 @@ export class HyperliquidAlertWatcher {
         observedPrice: price,
         triggeredAt: new Date().toISOString(),
       };
-      void Promise.resolve(this.onTrigger(triggered)).catch((err: unknown) => {
-        this.onError?.(err);
-      });
+      void Promise.resolve()
+        .then(() => this.onTrigger(triggered))
+        .catch((err: unknown) => {
+          this.onError?.(err);
+        });
     }
 
     if (this.alerts.size === 0) {
@@ -233,10 +270,18 @@ export class HyperliquidAlertWatcher {
     }
   }
 
+  /**
+   * Closes the allMids WebSocket. Idempotent: safe to call repeatedly, from
+   * signal handlers, after the last alert clears, or when the bot stops.
+   */
   close(): void {
-    if (this.ws) {
-      this.ws.close();
-      this.ws = null;
+    const client = this.ws;
+    if (!client) return;
+    this.ws = null;
+    try {
+      client.closeAll();
+    } catch (err) {
+      this.onError?.(err);
     }
   }
 }
