@@ -7,6 +7,7 @@ import type {
   PriceAlert,
   TriggeredPriceAlert,
 } from './types.js';
+import type { ComparisonSummary, OrderBookDepthSummary, WalletRiskSummary } from './analytics.js';
 
 export function escapeHtml(input: string): string {
   return input
@@ -178,6 +179,65 @@ export function formatTriggeredAlertHtml(alert: TriggeredPriceAlert): string {
     `Coin     : ${alert.coin}-PERP`,
     `Rule     : ${alert.direction} ${fmtPrice(alert.targetPrice)}`,
     `Live Mid : ${fmtPrice(alert.observedPrice)}`,
+    '</pre>',
+  ].join('\n');
+}
+
+export function formatComparisonSummaryHtml(summary: ComparisonSummary): string {
+  if (summary.exchangeCount === 0) {
+    return `<b>${escapeHtml(summary.symbol)} comparison summary</b>\nNo exchange quotes available.`;
+  }
+  const lines = [
+    `Venues     : ${summary.exchangeCount} ok / ${summary.errorCount} unavailable`,
+    `Median Mid : ${summary.medianMid !== null ? fmtPrice(summary.medianMid) : 'n/a'}`,
+    `Tightest   : ${summary.tightestSpread ? `${summary.tightestSpread.exchange} (${summary.tightestSpread.value.toFixed(2)} bps)` : 'n/a'}`,
+    `Best Bid   : ${summary.highestBid ? `${summary.highestBid.exchange} (${fmtPrice(summary.highestBid.value)})` : 'n/a'}`,
+    `Best Ask   : ${summary.lowestAsk ? `${summary.lowestAsk.exchange} (${fmtPrice(summary.lowestAsk.value)})` : 'n/a'}`,
+    `Dispersion : ${summary.midDispersionBps !== null ? `${summary.midDispersionBps.toFixed(2)} bps` : 'n/a'}`,
+    `Fastest    : ${summary.fastestExchange ? `${summary.fastestExchange.exchange} (${summary.fastestExchange.value} ms)` : 'n/a'}`,
+  ];
+  return [
+    `<b>${escapeHtml(summary.symbol)} Market Summary</b>`,
+    '<pre>',
+    ...lines,
+    '</pre>',
+  ].join('\n');
+}
+
+export function formatOrderBookSummaryHtml(summary: OrderBookDepthSummary): string {
+  const bias =
+    summary.imbalanceRatio > 0.05 ? 'bid-heavy' : summary.imbalanceRatio < -0.05 ? 'ask-heavy' : 'balanced';
+  const lines = [
+    `Levels     : top ${summary.levelsUsed} per side`,
+    `Mid / Spr  : ${fmtPrice(summary.midPrice)} (${summary.spreadBps.toFixed(2)} bps)`,
+    `Bid Depth  : ${fmtUsd(summary.bidNotionalUsd)}`,
+    `Ask Depth  : ${fmtUsd(summary.askNotionalUsd)}`,
+    `Total Depth: ${fmtUsd(summary.totalNotionalUsd)}`,
+    `Imbalance  : ${(summary.imbalanceRatio * 100).toFixed(1)}% (${bias})`,
+  ];
+  return [
+    `<b>Depth Summary: ${escapeHtml(summary.exchange.toUpperCase())} ${escapeHtml(summary.market)}</b>`,
+    '<pre>',
+    ...lines,
+    '</pre>',
+  ].join('\n');
+}
+
+export function formatWalletRiskHtml(summary: WalletRiskSummary): string {
+  const shortAddr = `${summary.address.slice(0, 6)}...${summary.address.slice(-4)}`;
+  const lines = [
+    `Equity      : ${fmtUsd(summary.accountValue)}`,
+    `Margin Util : ${summary.marginUtilisationPct.toFixed(2)}%`,
+    `Gross Exp   : ${fmtUsd(summary.grossNotionalUsd)}`,
+    `Net Exp     : ${fmtUsd(summary.netExposureUsd)}`,
+    `Unrealised  : ${fmtUsd(summary.totalUnrealizedPnl)}`,
+    `Positions   : ${summary.longCount} long / ${summary.shortCount} short`,
+    `Closest Liq : ${summary.closestLiquidationDistancePct !== null ? `${summary.closestLiquidationDistancePct.toFixed(2)}%` : 'n/a'}`,
+  ];
+  return [
+    `<b>Wallet Risk (${escapeHtml(summary.network)}) ${escapeHtml(shortAddr)}</b>`,
+    '<pre>',
+    ...lines,
     '</pre>',
   ].join('\n');
 }

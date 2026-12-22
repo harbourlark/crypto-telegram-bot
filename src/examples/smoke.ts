@@ -10,6 +10,14 @@ import {
   ValidationError,
   clearClientCache,
   compareTickers,
+  evaluatePriceAlert,
+  formatComparisonSummaryHtml,
+  formatOrderBookSummaryHtml,
+  formatWalletRiskHtml,
+  summariseComparison,
+  summariseFundingRows,
+  summariseOrderBookDepth,
+  summariseWalletRisk,
   createCryptoTelegramBot,
   dedupeExchanges,
   fetchExchangeOrderBook,
@@ -143,7 +151,10 @@ async function main() {
     if (cmp.errors.length > 0) console.log('    errors:', cmp.errors);
     assert(cmp.tickers.length === 10, `${cmp.tickers.length}/10 exchanges ok`);
     assert(new Set(cmp.tickers.map((t) => t.exchange)).size === 10, 'duplicate exchange in results');
-    console.log(`    ${cmp.tickers.length}/10 ok, tightest: ${cmp.tickers[0]?.exchange} ${cmp.tickers[0]?.spreadBps} bps`);
+    const cmpSummary = summariseComparison(cmp);
+    assert(cmpSummary.exchangeCount === 10 && cmpSummary.tightestSpread !== null && cmpSummary.medianMid !== null, 'comparison summary failed');
+    assert(formatComparisonSummaryHtml(cmpSummary).includes('BTC Market Summary'), 'comparison summary HTML failed');
+    console.log(`    ${cmp.tickers.length}/10 ok, tightest: ${cmpSummary.tightestSpread.exchange} ${cmpSummary.tightestSpread.value} bps, dispersion: ${cmpSummary.midDispersionBps} bps`);
   });
   for (const ex of ALL_EXCHANGES) {
     await check(`${ex} live ETH ticker`, async () => {
@@ -154,15 +165,24 @@ async function main() {
   await check('Hyperliquid ETH depth (5 levels)', async () => {
     const book = await fetchExchangeOrderBook('hyperliquid', 'ETH', 5);
     assert(book.bids.length === 5 && book.asks.length === 5, 'expected 5 levels a side');
+    const depthSummary = summariseOrderBookDepth(book, 5);
+    assert(depthSummary.totalNotionalUsd > 0 && depthSummary.imbalanceRatio >= -1 && depthSummary.imbalanceRatio <= 1, 'depth summary invalid');
+    assert(formatOrderBookSummaryHtml(depthSummary).includes('Depth Summary:'), 'depth summary HTML failed');
   });
   await check('Hyperliquid funding BTC ETH SOL', async () => {
     const rows = await fetchHyperliquidFunding(['BTC', 'eth', 'SOL'], 5);
     assert(rows.length === 3, `expected 3 rows, got ${rows.length}`);
+    const fundingSummary = summariseFundingRows(rows);
+    assert(fundingSummary.count === 3 && fundingSummary.totalDayNotionalVolumeUsd > 0, 'funding summary invalid');
   });
   await check('Hyperliquid wallet lookup (HLP vault, read-only)', async () => {
     const w = await fetchHyperliquidWallet(HLP_VAULT_ADDRESS);
     assert(w.address === HLP_VAULT_ADDRESS && w.network === 'mainnet', 'unexpected wallet overview');
     assert(Number.isFinite(w.accountValue), 'accountValue not finite');
+    const risk = summariseWalletRisk(w);
+    assert(Number.isFinite(risk.marginUtilisationPct) && formatWalletRiskHtml(risk).includes('Wallet Risk'), 'wallet risk summary invalid');
+    const evalRes = evaluatePriceAlert({ id: 'smoke', chatId: 1, coin: 'BTC', direction: 'above', targetPrice: 1, createdAt: new Date().toISOString() }, 100);
+    assert(evalRes.triggered === true, 'evaluatePriceAlert failed');
   });
 
   console.log('Live Hyperliquid WebSocket alert');

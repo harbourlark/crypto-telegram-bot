@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-22
+
+### Added
+
+- Pure zero-network `crypto-telegram-bot/analytics` subpath export (also re-exported from the package root): `summariseComparison`, `summariseOrderBookDepth`, `summariseFundingRows`, `evaluatePriceAlert`, and `summariseWalletRisk`.
+- Additive Telegram HTML summary formatters: `formatComparisonSummaryHtml`, `formatOrderBookSummaryHtml`, and `formatWalletRiskHtml`.
+- Deterministic `node:test` unit test suite (`tests/analytics.test.mjs`) wired into `npm test`, `prepublishOnly`, and Node 20/22 CI.
+- Extended live mainnet smoke test covering the analytics helpers and summary HTML formatters across all 10 active Siebly SDKs.
+
 ## [0.1.1] - 2026-12-21
 
 ### Added

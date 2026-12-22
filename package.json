@@ -1,6 +1,6 @@
 {
   "name": "crypto-telegram-bot",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "TypeScript Telegram bot (grammY) for live Hyperliquid perpetuals, funding, wallet positions, WebSocket price alerts, and 10-exchange market data via Siebly SDKs",
   "type": "module",
   "license": "MIT",
@@ -11,6 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./analytics": {
+      "types": "./dist/analytics.d.ts",
+      "import": "./dist/analytics.js"
     },
     "./package.json": "./package.json"
   },
@@ -30,7 +34,8 @@
     "typecheck": "tsc --noEmit",
     "start": "node dist/cli.js",
     "smoke": "tsc && node dist/examples/smoke.js",
-    "prepublishOnly": "npm run typecheck && npm run build"
+    "prepublishOnly": "npm run typecheck && npm run build && npm test",
+    "test": "npm run build && node --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

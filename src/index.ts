@@ -34,13 +34,32 @@ export {
 export { parseArgs } from './commands.js';
 export type { AlertWatcherOptions } from './hyperliquid.js';
 export {
+  evaluatePriceAlert,
+  summariseComparison,
+  summariseFundingRows,
+  summariseOrderBookDepth,
+  summariseWalletRisk,
+} from './analytics.js';
+export type {
+  AlertEvaluation,
+  ComparisonSummary,
+  FundingExtreme,
+  FundingSummary,
+  OrderBookDepthSummary,
+  VenueMetric,
+  WalletRiskSummary,
+} from './analytics.js';
+export {
   formatAlertsHtml,
   formatCompareHtml,
+  formatComparisonSummaryHtml,
   formatFundingHtml,
   formatOrderBookHtml,
+  formatOrderBookSummaryHtml,
   formatTickerHtml,
   formatTriggeredAlertHtml,
   formatWalletHtml,
+  formatWalletRiskHtml,
 } from './formatters.js';
 export { ALL_EXCHANGES } from './types.js';
 export type {

@@ -167,6 +167,28 @@ const ticker = await binance.get24hrChangeStatistics({ symbol: 'BTCUSDT' });
 | `getPublicClient(exchange)` / `getHyperliquidClient(testnet?)` / `clearClientCache()` | Lazy per-exchange Siebly REST client cache |
 | `validateSymbol`, `parseExchangeId`, `dedupeExchanges`, `validateDepth`, `validateWalletAddress`, `validateTargetPrice`, `ValidationError` | Input validation helpers |
 
+### Zero-network analytics subpath (`crypto-telegram-bot/analytics`)
+
+Import the pure analytics helpers without starting a Telegram bot or opening any network sockets:
+
+```ts
+import {
+  evaluatePriceAlert,
+  summariseComparison,
+  summariseFundingRows,
+  summariseOrderBookDepth,
+  summariseWalletRisk,
+} from 'crypto-telegram-bot/analytics';
+import {
+  compareTickers,
+  formatComparisonSummaryHtml,
+} from 'crypto-telegram-bot';
+
+const comparison = await compareTickers('BTC');
+const summary = summariseComparison(comparison);
+console.log(formatComparisonSummaryHtml(summary));
+```
+
 ## Siebly SDKs used
 
 Every exchange adapter uses its typed Siebly SDK directly, with no raw `fetch` calls or hardcoded endpoints. The SDKs handle base URLs, transport, and WebSocket reconnects.
@@ -200,7 +222,7 @@ Every exchange adapter uses its typed Siebly SDK directly, with no raw `fetch` c
 The full release check is:
 
 ```bash
-npm run typecheck && npm run build && npm run smoke && npm pack --dry-run
+npm run typecheck && npm run build && npm test && npm run smoke && npm pack --dry-run
 ```
 
 ## Security
