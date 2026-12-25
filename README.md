@@ -1,5 +1,6 @@
 # crypto-telegram-bot
 
+[![npm version](https://img.shields.io/npm/v/crypto-telegram-bot.svg)](https://www.npmjs.com/package/crypto-telegram-bot)
 [![CI](https://github.com/harbourlark/crypto-telegram-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/harbourlark/crypto-telegram-bot/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](./LICENSE)
 [![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](https://nodejs.org/)
