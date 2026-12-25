@@ -27,7 +27,8 @@
     "README.md",
     "LICENSE",
     "SECURITY.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "llms.txt"
   ],
   "scripts": {
     "build": "tsc",
@@ -89,7 +90,8 @@
     "kraken-api",
     "htx",
     "htx-api",
-    "siebly"
+    "siebly",
+    "crypto-exchange-api-typescript"
   ],
   "dependencies": {
     "@siebly/htx-api": "^1.1.0",
